@@ -38,30 +38,35 @@ public class PedidoServico : IPedidoServico
             Entregue = false
         };
 
-        foreach (var (produtoId, quantidade) in itens)
+        // Valida tudo antes de mexer no estoque, para um item inválido não deixar baixa pela metade.
+        // Agrupa por produto porque o mesmo item pode ter sido adicionado mais de uma vez.
+        foreach (var grupo in itens.GroupBy(i => i.produtoId))
         {
-            var produto = _produtoServico.BuscarPorId(produtoId);
-            
-            if (produto == null)
-                throw new NegocioException($"Produto com ID {produtoId} não encontrado.");
+            var produto = _produtoServico.BuscarPorId(grupo.Key);
 
-            if (quantidade <= 0)
+            if (produto == null)
+                throw new NegocioException($"Produto com ID {grupo.Key} não encontrado.");
+
+            if (grupo.Any(i => i.quantidade <= 0))
                 throw new NegocioException("Quantidade deve ser maior que zero.");
 
-            _produtoServico.AtualizarEstoque(produtoId, quantidade);
-
-            var item = new ItemPedido
-            {
-                ProdutoId = produto.Id,
-                Quantidade = quantidade,
-                PrecoUnitario = produto.Preco
-            };
+            var quantidade = grupo.Sum(i => (long)i.quantidade);
+            if (quantidade > produto.Estoque)
+                throw new NegocioException($"Estoque insuficiente de {produto.Nome}. Disponível: {produto.Estoque}.");
 
             pedido.SubTotal += quantidade * produto.Preco;
-            pedido.Itens.Add(item);
+            pedido.Itens.Add(new ItemPedido
+            {
+                Produto = produto,
+                Quantidade = (int)quantidade,
+                PrecoUnitario = produto.Preco
+            });
         }
 
-        _pedidoRepo.Criar(pedido);
+        foreach (var item in pedido.Itens)
+            item.Produto.Estoque -= item.Quantidade;
+
+        _pedidoRepo.Criar(pedido); // Pedido e estoque são salvos juntos
     }
 
     public List<string> ListarPedidos()
@@ -84,22 +89,16 @@ public class PedidoServico : IPedidoServico
 
         _pedidoRepo.MarcarComoEntregue(pedido);
     }
+
     public void CancelarPedido(int id)
-{
-    // 1. Busca o pedido com os itens incluídos
-    var pedido = _pedidoRepo.BuscarPorId(id);
-    if (pedido == null || pedido.Deletado) 
-        throw new NegocioException("Pedido não encontrado ou já cancelado.");
-
-    // 2. Devolve os itens ao estoque
-    foreach (var item in pedido.Itens)
     {
-        // Usamos o sinal negativo para o AtualizarEstoque somar (estoque - (-qtd) = estoque + qtd)
-        // Ou você pode criar um método "ReporEstoque" no ProdutoServico
-        _produtoServico.AtualizarEstoque(item.ProdutoId, -item.Quantidade);
-    }
+        var pedido = _pedidoRepo.BuscarPorId(id);
+        if (pedido == null)
+            throw new NegocioException("Pedido não encontrado ou já cancelado.");
 
-    // 3. Marca como cancelado no banco
-    _pedidoRepo.Cancelar(pedido);
-}
+        foreach (var item in pedido.Itens)
+            item.Produto.Estoque += item.Quantidade;
+
+        _pedidoRepo.Cancelar(pedido); // Cancelamento e estoque são salvos juntos
+    }
 }

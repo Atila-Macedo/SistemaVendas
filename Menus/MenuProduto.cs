@@ -38,9 +38,19 @@ public static class MenuProduto
         Console.Write("Nome: ");
         string nome = Console.ReadLine() ?? "";
         Console.Write("Preço: ");
-        decimal preco = decimal.Parse(Console.ReadLine() ?? "0");
+        if (!decimal.TryParse(Console.ReadLine(), out decimal preco))
+        {
+            Console.WriteLine("Preço inválido.");
+            Console.ReadKey();
+            return;
+        }
         Console.Write("Estoque: ");
-        int estoque = int.Parse(Console.ReadLine() ?? "0");
+        if (!int.TryParse(Console.ReadLine(), out int estoque))
+        {
+            Console.WriteLine("Estoque inválido.");
+            Console.ReadKey();
+            return;
+        }
 
         try {
             container.ProdutoServico.CriarProduto(nome, preco, estoque);

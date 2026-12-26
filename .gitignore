@@ -1,0 +1,9 @@
+bin/
+obj/
+.vs/
+*.user
+
+# Banco local, criado pelo programa
+*.db
+*.db-shm
+*.db-wal

@@ -86,10 +86,12 @@ public static class MenuPedido
 
     if (itens.Count > 0)
     {
+        string tipoPagamento = LerTipoPagamento();
+
         try
         {
             // O serviço valida o stock, abate a quantidade e calcula o total
-            container.PedidoServico.CriarPedido(cliente, endereco, "Dinheiro", itens);
+            container.PedidoServico.CriarPedido(cliente, endereco, tipoPagamento, itens);
             Console.WriteLine("\n✅ Pedido realizado e stock atualizado!");
         }
         catch (Exception ex)
@@ -102,6 +104,21 @@ public static class MenuPedido
     Console.WriteLine("\nPressione qualquer tecla para voltar...");
     Console.ReadKey();
 }
+
+    private static string LerTipoPagamento()
+    {
+        while (true)
+        {
+            Console.Write("\nPagamento (1. Dinheiro | 2. Pix | 3. Cartão): ");
+            switch (Console.ReadLine())
+            {
+                case "1": return "Dinheiro";
+                case "2": return "Pix";
+                case "3": return "Cartão";
+            }
+            Console.WriteLine("Opção inválida!");
+        }
+    }
 
     private static void Listar(Container container)
     {

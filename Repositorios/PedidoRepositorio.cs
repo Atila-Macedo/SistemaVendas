@@ -37,4 +37,16 @@ public class PedidoRepositorio : IPedidoRepositorio
             .ThenInclude(i => i.Produto)
             .FirstOrDefault(p => p.Id == id && !p.Deletado);
     }
+
+    public void MarcarComoEntregue(Pedido pedido)
+    {
+        pedido.Entregue = true;
+        _context.SaveChanges();
+    }
+
+    public void Cancelar(Pedido pedido)
+    {
+        pedido.Deletado = true;
+        _context.SaveChanges(); // Salva junto o estoque devolvido aos produtos
+    }
 }

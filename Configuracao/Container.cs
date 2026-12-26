@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using SistemaVendas.BancoConfig;
 using SistemaVendas.Repositorios;
 using SistemaVendas.Servicos;
@@ -14,6 +15,7 @@ public class Container
     public Container()
     {
         var context = new SistemaVendasContext();
+        context.Database.Migrate(); // Cria ou atualiza o vendas.db na primeira execução
         
         // Criamos os repositórios passando o contexto
         var pRepo = new ProdutoRepositorio(context);

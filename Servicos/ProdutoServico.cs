@@ -12,8 +12,10 @@ public class ProdutoServico : IProdutoServico
 
     public void CriarProduto(string nome, decimal preco, int estoque)
     {
-        if (preco <= 0) throw new Exception("Preço inválido.");
-        _repositorio.Criar(new Produto { Nome = nome, Preco = preco, Estoque = estoque });
+        if (string.IsNullOrWhiteSpace(nome)) throw new NegocioException("Nome do produto é obrigatório.");
+        if (preco <= 0) throw new NegocioException("Preço inválido.");
+        if (estoque < 0) throw new NegocioException("Estoque não pode ser negativo.");
+        _repositorio.Criar(new Produto { Nome = nome.Trim(), Preco = preco, Estoque = estoque });
     }
 
     public List<string> ListarProdutos() => _repositorio.Listar()
@@ -21,13 +23,6 @@ public class ProdutoServico : IProdutoServico
 
     public Produto? BuscarPorId(int id) => _repositorio.BuscarPorId(id);
 
-    public void AtualizarEstoque(int produtoId, int quantidade)
-    {
-        var produto = _repositorio.BuscarPorId(produtoId);
-        if (produto == null || produto.Estoque < quantidade) throw new System.Exception("Estoque insuficiente.");
-        produto.Estoque -= quantidade;
-        _repositorio.Atualizar(produto);
-    }
     public void DeletarProduto(int id)
 {
     var produto = _repositorio.BuscarPorId(id);
